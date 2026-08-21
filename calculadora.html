@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #141e30, #243b55);
+      font-family: Arial, sans-serif;
+    }
+
+    .calculator {
+      width: 340px;
+      padding: 20px;
+      background: #1e1e1e;
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+
+    .display {
+      width: 100%;
+      height: 90px;
+      margin-bottom: 20px;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: #111;
+      color: #fff;
+      font-size: 36px;
+      text-align: right;
+      outline: none;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      height: 65px;
+      border: none;
+      border-radius: 12px;
+      background: #333;
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    button:hover {
+      background: #444;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    .operator {
+      background: #ff9500;
+    }
+
+    .operator:hover {
+      background: #ffaa22;
+    }
+
+    .clear {
+      background: #a52a2a;
+    }
+
+    .clear:hover {
+      background: #c0392b;
+    }
+
+    .equals {
+      background: #2196f3;
+    }
+
+    .equals:hover {
+      background: #42a5f5;
+    }
+
+    .zero {
+      grid-column: span 2;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="calculator">
+    <input
+      type="text"
+      class="display"
+      id="display"
+      value="0"
+      readonly
+    >
+
+    <div class="buttons">
+      <button class="clear" onclick="clearDisplay()">AC</button>
+      <button onclick="deleteLast()">⌫</button>
+      <button onclick="percentage()">%</button>
+      <button class="operator" onclick="setOperator('/')">÷</button>
+
+      <button onclick="addNumber('7')">7</button>
+      <button onclick="addNumber('8')">8</button>
+      <button onclick="addNumber('9')">9</button>
+      <button class="operator" onclick="setOperator('*')">×</button>
+
+      <button onclick="addNumber('4')">4</button>
+      <button onclick="addNumber('5')">5</button>
+      <button onclick="addNumber('6')">6</button>
+      <button class="operator" onclick="setOperator('-')">−</button>
+
+      <button onclick="addNumber('1')">1</button>
+      <button onclick="addNumber('2')">2</button>
+      <button onclick="addNumber('3')">3</button>
+      <button class="operator" onclick="setOperator('+')">+</button>
+
+      <button class="zero" onclick="addNumber('0')">0</button>
+      <button onclick="addDecimal()">.</button>
+      <button class="equals" onclick="calculate()">=</button>
+    </div>
+  </div>
+
+  <script>
+    const display = document.getElementById("display");
+
+    let firstNumber = null;
+    let operator = null;
+    let waitingForSecondNumber = false;
+
+    function addNumber(number) {
+      if (display.value === "0" || waitingForSecondNumber) {
+        display.value = number;
+        waitingForSecondNumber = false;
+      } else {
+        display.value += number;
+      }
+    }
+
+    function addDecimal() {
+      if (waitingForSecondNumber) {
+        display.value = "0.";
+        waitingForSecondNumber = false;
+        return;
+      }
+
+      if (!display.value.includes(".")) {
+        display.value += ".";
+      }
+    }
+
+    function setOperator(selectedOperator) {
+      const currentNumber = parseFloat(display.value);
+
+      if (operator && waitingForSecondNumber) {
+        operator = selectedOperator;
+        return;
+      }
+
+      if (firstNumber === null) {
+        firstNumber = currentNumber;
+      } else if (operator) {
+        firstNumber = operate(firstNumber, currentNumber, operator);
+        display.value = formatNumber(firstNumber);
+      }
+
+      operator = selectedOperator;
+      waitingForSecondNumber = true;
+    }
+
+    function calculate() {
+      if (operator === null || firstNumber === null) {
+        return;
+      }
+
+      const secondNumber = parseFloat(display.value);
+      const result = operate(firstNumber, secondNumber, operator);
+
+      display.value = formatNumber(result);
+
+      firstNumber = result;
+      operator = null;
+      waitingForSecondNumber = true;
+    }
+
+    function operate(a, b, operator) {
+      switch (operator) {
+        case "+":
+          return a + b;
+
+        case "-":
+          return a - b;
+
+        case "*":
+          return a * b;
+
+        case "/":
+          if (b === 0) {
+            return "Error";
+          }
+          return a / b;
+
+        default:
+          return b;
+      }
+    }
+
+    function percentage() {
+      const number = parseFloat(display.value);
+      display.value = formatNumber(number / 100);
+    }
+
+    function deleteLast() {
+      if (waitingForSecondNumber || display.value === "Error") {
+        display.value = "0";
+        return;
+      }
+
+      display.value =
+        display.value.length > 1
+          ? display.value.slice(0, -1)
+          : "0";
+    }
+
+    function clearDisplay() {
+      display.value = "0";
+      firstNumber = null;
+      operator = null;
+      waitingForSecondNumber = false;
+    }
+
+    function formatNumber(number) {
+      if (number === "Error") {
+        return "Error";
+      }
+
+      if (!Number.isFinite(number)) {
+        return "Error";
+      }
+
+      return Number.parseFloat(number.toFixed(10)).toString();
+    }
+
+    // Soporte para teclado
+    document.addEventListener("keydown", (event) => {
+      const key = event.key;
+
+      if (!isNaN(key)) {
+        addNumber(key);
+      }
+
+      if (key === ".") {
+        addDecimal();
+      }
+
+      if (["+", "-", "*", "/"].includes(key)) {
+        setOperator(key);
+      }
+
+      if (key === "Enter" || key === "=") {
+        calculate();
+      }
+
+      if (key === "Backspace") {
+        deleteLast();
+      }
+
+      if (key === "Escape") {
+        clearDisplay();
+      }
+
+      if (key === "%") {
+        percentage();
+      }
+    });
+  </script>
+
+</body>
+</html>
